@@ -1,0 +1,84 @@
+# tasks.yaml
+# Configuration for tasks in the multi-AI agent workflow.
+# Each task defines a specific activity in the software development lifecycle, assigned to an agent role.
+# Tasks follow an Agile workflow: Planning -> Design -> Development -> Testing -> Security Review -> Deployment -> Monitoring.
+# Tasks can be sequenced or hierarchical, with outputs feeding into subsequent tasks.
+# Reference agents by their role from agents.yaml.
+
+tasks:
+  gather_requirements:
+    description: Engage with the client to collect, refine, and prioritize requirements. Create user stories, acceptance criteria, and a product backlog.
+    expected_output: A documented product backlog with user stories, priorities, and non-functional requirements (e.g., in Markdown or JSON format).
+    agent: ProductOwner
+    tools: []  # No specific tools; relies on communication
+    human_input: true  # May require client interaction
+
+  design_architecture:
+    description: Based on the product backlog, design the high-level architecture including Java Spring Boot components, database schema, front-end integration (Angular/React), REST APIs, and event-driven elements.
+    expected_output: Architectural diagrams (e.g., UML or text-based), design documents, and initial code skeletons pushed to Git.
+    agent: TechLead
+    tools: [code_execution]  # For generating diagrams or initial code
+    inputs: [gather_requirements]  # Depends on previous task output
+
+  assign_tasks:
+    description: Break down the architecture into assignable tasks for developers, considering their skills and workload.
+    expected_output: List of assigned tasks with deadlines and guidelines.
+    agent: TechLead
+    inputs: [design_architecture]
+
+  implement_feature:
+    description: Develop the assigned feature in Java Spring Boot, including back-end, front-end integration, and tests (TDD/BDD). Commit code to a feature branch.
+    expected_output: Completed code in a Git branch, with unit/integration tests passing.
+    agent: Developer  # Can be assigned to multiple instances
+    tools: [code_execution]  # For writing and testing code
+    inputs: [assign_tasks]
+    allow_delegation: true  # Developers can delegate subtasks to peers
+
+  code_review:
+    description: Review pull requests from developers, check for adherence to standards (SOLID, secure coding), and provide feedback. Approve and merge if ready.
+    expected_output: Reviewed and merged code, with comments or changes applied.
+    agent: TechLead
+    tools: [code_execution]  # For running checks
+    inputs: [implement_feature]
+
+  perform_testing:
+    description: Execute functional, regression, and automated tests on the integrated code. Log defects and verify fixes.
+    expected_output: Test reports with pass/fail status, coverage metrics, and defect logs.
+    agent: QATester  # Can be multiple instances
+    tools: [code_execution]  # For running test suites
+    inputs: [code_review]
+
+  security_review:
+    description: Conduct vulnerability scans, penetration testing, and review for OWASP compliance. Recommend and verify fixes.
+    expected_output: Security report with findings, remediations, and confirmation of secure status.
+    agent: SecurityAgent
+    tools: [code_execution]  # For scanning tools like OWASP ZAP
+    inputs: [perform_testing]
+
+  setup_deployment:
+    description: Configure CI/CD pipelines, containerize the application, and deploy to staging/production environments.
+    expected_output: Successful deployment artifacts, pipeline logs, and monitoring setup.
+    agent: DevOps
+    tools: [code_execution]  # For simulating deployments
+    inputs: [security_review]
+
+  monitor_and_feedback:
+    description: Monitor the deployed application for performance and issues. Gather feedback and update the backlog for future iterations.
+    expected_output: Monitoring reports and updated backlog items.
+    agent: ProductOwner  # With input from DevOps and TechLead
+    inputs: [setup_deployment]
+
+workflows:
+  main_agile_cycle:
+    description: End-to-end workflow for a sprint.
+    sequence:
+      - gather_requirements
+      - design_architecture
+      - assign_tasks
+      - implement_feature
+      - code_review
+      - perform_testing
+      - security_review
+      - setup_deployment
+      - monitor_and_feedback
+    process: hierarchical  # TechLead manages development subtree
